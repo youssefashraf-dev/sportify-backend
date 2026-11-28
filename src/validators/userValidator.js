@@ -91,8 +91,8 @@ const updateUserValidator = [
     ,check('date_of_birth')
         .optional()
         .isDate().withMessage('invalid date format')
-    ,check('phone')
-        .optional()
+        ,check('phone')
+        .optional({ checkFalsy: true })
         .isMobilePhone(['ar-EG']).withMessage('invalid phone format')
         .custom(asyncHandler(async(value, {req}) => {
             const user = await userModel.findOne({phone: value, _id: { $ne: req.user.id }})

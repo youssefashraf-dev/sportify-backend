@@ -51,10 +51,23 @@ const createUser = asyncHandler(async (req, res) => {
 // @access  Private
 const updateUserById = asyncHandler(async (req, res) => {
     const {id} = req.params
-    const {first_name, last_name, username, email, position, level, gender, date_of_birth, phone} = req.body  
-    const user = await userModel.findByIdAndUpdate(id, {first_name, last_name, username, email, position, level, gender, date_of_birth, phone}, {new: true})
-    user ? res.status(200).json({ status: 'success', message:'User updated successfully', data: user }) : res.status(404).json({ status: 'fail', message: 'User not found' })    
-})
+    const {first_name, last_name, username, email, position, level, gender, date_of_birth, phone} = req.body
+
+    const fields = {first_name, last_name, username, email, position, level, gender, date_of_birth}
+    const update = { $set: fields }
+
+    if (phone !== undefined) {
+        if (typeof phone === 'string' && phone.trim() !== '') {
+            update.$set.phone = phone.trim()
+        } else {
+            // empty phone = remove it (keeps the sparse unique index happy)
+            update.$unset = { phone: '' }
+        }
+    }
+
+    const user = await userModel.findByIdAndUpdate(id, update, {new: true})
+    user ? res.status(200).json({ status: 'success', message:'User updated successfully', data: user }) : res.status(404).json({ status: 'fail', message: 'User not found' })
+}) 
 
 // @desc    Delete user by ID
 // @route   DELETE /api/users/:id
