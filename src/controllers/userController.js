@@ -4,6 +4,10 @@ const asyncHandler = require('express-async-handler')
 const jwt = require('jsonwebtoken')
 const bookingModel = require('../../DB/models/bookingModel')
 const notificationModel = require('../../DB/models/notificationModel')
+const mongoose = require('mongoose')
+const matchModel = require('../../DB/models/matchModel')
+const reviewModel = require('../../DB/models/reviewModel')
+const tournamentRequestModel = require('../../DB/models/tournamentRequestModel')
 
 // @desc    Get all users
 // @route   GET /api/users
@@ -157,20 +161,42 @@ const changeUserPassword = asyncHandler(async (req,res)=>{
 // @desc    Delete logged user account
 // @route   DELETE /api/users/delete-profile
 // @access  Private
+// @desc    Delete logged user account
+// @route   DELETE /api/users/delete-profile
+// @access  Private
 const deleteUserProfile = asyncHandler(async (req, res) => {
     const userId = req.user.id
 
-    // Delete the user's related data first
+    // 1) Matches created by this user (they belong to bookings that are being deleted)
+    await matchModel.deleteMany({ createdBy: userId })
+
+    // 2) Remove the user from matches they joined
+    await matchModel.updateMany(
+        { $or: [{ participants: userId }, { waitingList: userId }] },
+        { $pull: { participants: userId, waitingList: userId } }
+    )
+
+    // 3) Reviews: delete, then recalculate ratings for the affected courts
+    const userReviews = await reviewModel.find({ user: userId }).select('courtId')
+    const affectedCourts = [...new Set(userReviews.map(r => r.courtId.toString()))]
+    await reviewModel.deleteMany({ user: userId })
+    for (const courtId of affectedCourts) {
+        await reviewModel.calcAverageRatings(new mongoose.Types.ObjectId(courtId))
+    }
+
+    // 4) Tournament requests
+    await tournamentRequestModel.deleteMany({ user: userId })
+
+    // 5) Bookings and notifications
     await bookingModel.deleteMany({ user: userId })
     await notificationModel.deleteMany({ userId })
 
-    // Delete the account itself
+    // 6) The account itself
     const user = await userModel.findByIdAndDelete(userId)
     if (!user) {
         return res.status(404).json({ status: 'fail', message: 'User not found' })
     }
 
-    // Clear cookies
     return res
         .cookie('token', '', { expires: new Date(0) })
         .cookie('refreshToken', '', { expires: new Date(0) })
