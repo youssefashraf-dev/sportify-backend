@@ -2,6 +2,8 @@ const userModel = require('../../DB/models/userModel')
 const apiFeatures = require('../utils/apiFeatures')
 const asyncHandler = require('express-async-handler')
 const jwt = require('jsonwebtoken')
+const bookingModel = require('../../DB/models/bookingModel')
+const notificationModel = require('../../DB/models/notificationModel')
 
 // @desc    Get all users
 // @route   GET /api/users
@@ -142,9 +144,25 @@ const changeUserPassword = asyncHandler(async (req,res)=>{
 // @desc    Delete logged user account
 // @route   DELETE /api/users/delete-profile
 // @access  Private
-const deleteUserProfile = asyncHandler(async (req,res)=>{
-    req.params.id = req.user.id
-    deleteUserById(req,res)
+const deleteUserProfile = asyncHandler(async (req, res) => {
+    const userId = req.user.id
+
+    // Delete the user's related data first
+    await bookingModel.deleteMany({ user: userId })
+    await notificationModel.deleteMany({ userId })
+
+    // Delete the account itself
+    const user = await userModel.findByIdAndDelete(userId)
+    if (!user) {
+        return res.status(404).json({ status: 'fail', message: 'User not found' })
+    }
+
+    // Clear cookies
+    return res
+        .cookie('token', '', { expires: new Date(0) })
+        .cookie('refreshToken', '', { expires: new Date(0) })
+        .status(200)
+        .json({ status: 'success', message: 'Account deleted successfully' })
 })
 
 
