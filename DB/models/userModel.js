@@ -41,10 +41,10 @@ const userSchema = new mongoose.Schema({
         type: Date,
         required: [true, 'Date of birth is required']
     },
-    phone: {
+       phone: {
         type: String,
-        required: [true, 'Phone number is required'],
-        unique: [true, 'Phone number must be unique']
+        unique: true,
+        sparse: true
     },
     password: {
         type: String,

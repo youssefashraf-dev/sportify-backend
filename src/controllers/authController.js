@@ -10,10 +10,12 @@ const jwt = require('jsonwebtoken')
 
 const signUp = asyncHandler(async(req,res)=>{
     const {first_name, last_name, username, email, position, level, gender, date_of_birth, phone, password} = req.body  
-    if(!first_name || !last_name || !username || !email || !position || !level || !gender || !date_of_birth || !phone){
+    if(!first_name || !last_name || !username || !email || !position || !level || !gender || !date_of_birth){
         return res.status(400).json({ status: 'fail', message: 'All fields are required' })
     }
-    const user = await userModel.create({first_name, last_name, username, email, position, level, gender, date_of_birth, phone, password})    
+    const userData = {first_name, last_name, username, email, position, level, gender, date_of_birth, password}
+    if (phone && phone.trim() !== '') userData.phone = phone.trim()
+    const user = await userModel.create(userData)    
     const token = jwt.sign({id:user._id},process.env.JWT_SECRET,{expiresIn:process.env.JWT_EXPIRES_IN})
     const refreshToken = jwt.sign({id:user._id},process.env.JWT_REFRESH_SECRET,{expiresIn:process.env.JWT_REFRESH_EXPIRES_IN})  
     if(!token || !refreshToken) return res.status(400).json({status:'fail',message:'token generation failed'})
@@ -32,9 +34,9 @@ const signUp = asyncHandler(async(req,res)=>{
 })
 
 const personalInfo = asyncHandler(async(req,res)=>{
-    const {username, email,phone} = req.body
-    if(!username || !email || !phone){
-        return res.status(400).json({ status: 'fail', message: 'All fields are required' })
+    const {username, email, phone} = req.body
+    if(!username || !email){
+        return res.status(400).json({ status: 'fail', message: 'Username and email are required' })
     }
     const existUsername = await userModel.findOne({username})
     if (existUsername) {
@@ -44,9 +46,11 @@ const personalInfo = asyncHandler(async(req,res)=>{
     if (existEmail) {
         return res.status(400).json({ status: 'fail', message: 'Email already exists' })
     }
-    const existPhone = await userModel.findOne({phone})
-    if (existPhone) {
-        return res.status(400).json({ status: 'fail', message: 'Phone number already exists' })
+    if (phone && phone.trim() !== '') {
+        const existPhone = await userModel.findOne({phone: phone.trim()})
+        if (existPhone) {
+            return res.status(400).json({ status: 'fail', message: 'Phone number already exists' })
+        }
     }
     res.status(200).json({status:'success',message:'personal info is valid'})
 })
@@ -189,7 +193,7 @@ const verifyResetCode  = asyncHandler(async(req,res)=>{
 const resetPassword = asyncHandler(async(req,res)=>{
     const {email,password} = req.body
     const user = await userModel.findOne({email})
-    if(!user) return res.status(404).json({status:'fail',message:`there is no user with email ${email}`})
+    if(!user) return res.status(404).json({status:'fail',message:'there is no user with email ' + email})
     if(!user.passwordResetCodeVerified) return res.status(400).json({status:'fail',message:'your code is not verified'})
     user.password = password
     user.passwordChangedAt = Date.now() - 1000

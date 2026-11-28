@@ -38,8 +38,8 @@ const createUserValidator = [
     ,check('date_of_birth')
         .notEmpty().withMessage('date of birth is required')
         .isDate().withMessage('invalid date format')
-    ,check('phone')
-        .notEmpty().withMessage('phone is required')
+       ,check('phone')
+        .optional({ checkFalsy: true })
         .isMobilePhone(['ar-EG']).withMessage('invalid phone format')
         .custom(asyncHandler(async(value) => {
             const user = await userModel.findOne({phone: value})
