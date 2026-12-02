@@ -33,13 +33,10 @@ const userSchema = new mongoose.Schema({
     },
     gender: {
         type: String,
-        required: [true, 'Gender is required'],
-        enum: ['male','female'],
-        default: 'male'
+        enum: ['male','female']
     },
     date_of_birth: {
-        type: Date,
-        required: [true, 'Date of birth is required']
+        type: Date
     },
        phone: {
         type: String,

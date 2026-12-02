@@ -10,10 +10,12 @@ const jwt = require('jsonwebtoken')
 
 const signUp = asyncHandler(async(req,res)=>{
     const {first_name, last_name, username, email, position, level, gender, date_of_birth, phone, password} = req.body  
-    if(!first_name || !last_name || !username || !email || !position || !level || !gender || !date_of_birth){
+    if(!first_name || !last_name || !username || !email || !position || !level || !password){
         return res.status(400).json({ status: 'fail', message: 'All fields are required' })
     }
-    const userData = {first_name, last_name, username, email, position, level, gender, date_of_birth, password}
+    const userData = {first_name, last_name, username, email, position, level, password}
+    if (gender && String(gender).trim() !== '') userData.gender = String(gender).trim()
+    if (date_of_birth && String(date_of_birth).trim() !== '') userData.date_of_birth = date_of_birth
     if (phone && phone.trim() !== '') userData.phone = phone.trim()
     const user = await userModel.create(userData)    
     const token = jwt.sign({id:user._id},process.env.JWT_SECRET,{expiresIn:process.env.JWT_EXPIRES_IN})

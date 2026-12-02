@@ -33,10 +33,10 @@ const createUserValidator = [
         .notEmpty().withMessage('level is required')
         .isIn(['beginner','casual','intermediate','advanced','pro']).withMessage('invalid level value')
     ,check('gender')
-        .notEmpty().withMessage('gender is required')
+        .optional({ checkFalsy: true })
         .isIn(['male','female']).withMessage('invalid gender value')
     ,check('date_of_birth')
-        .notEmpty().withMessage('date of birth is required')
+        .optional({ checkFalsy: true })
         .isDate().withMessage('invalid date format')
        ,check('phone')
         .optional({ checkFalsy: true })
@@ -86,10 +86,10 @@ const updateUserValidator = [
         .optional()
         .isIn(['beginner','casual','intermediate','advanced','pro']).withMessage('invalid level value')
     ,check('gender')
-        .optional()
+        .optional({ checkFalsy: true })
         .isIn(['male','female']).withMessage('invalid gender value')
     ,check('date_of_birth')
-        .optional()
+        .optional({ checkFalsy: true })
         .isDate().withMessage('invalid date format')
         ,check('phone')
         .optional({ checkFalsy: true })
@@ -124,8 +124,6 @@ const userIdValidator = [
     check('id').isMongoId().withMessage('Invalid Id Format'),
     validatorMiddleware
 ]
-
-
 
 module.exports = {
     createUserValidator,
