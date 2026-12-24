@@ -84,6 +84,11 @@ const userSchema = new mongoose.Schema({
         type: Boolean,
         default: false,
     },
+    bonusPoints: {
+        type: Number,
+        default: 0,
+        min: 0,
+    },
     refreshToken: String,
     passwordChangedAt: Date,
     passwordResetCode: String,

@@ -8,7 +8,7 @@ const router = require('express').Router()
 
 router.route('/')
     .post(verifyToken,allowedTo('user'),createBookingValidator, createBooking)
-    .get(getBookings)
+    .get(verifyToken,allowedTo('admin'),getBookings)
 router.route('/:id/payment-receipt')
     .post(verifyToken,bookingIdValidator,upload.single('paymentReceipt'),uploadPaymentReceipt)
 router.route('/my-bookings')

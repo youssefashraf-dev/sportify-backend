@@ -466,6 +466,13 @@ const cancelBooking = asyncHandler(async (req, res) => {
         })
     }
 
+    if (booking.pointsAwarded) {
+        return res.status(400).json({
+            status: 'fail',
+            message: 'Completed booking cannot be cancelled'
+        })
+    }
+
     booking.status = 'cancelled'
 
     await booking.save()

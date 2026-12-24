@@ -64,6 +64,12 @@ const bookingSchema = new mongoose.Schema({
         type: String
     },
 
+    // النقط بتاعة الحجز ده اتضافت ولا لأ
+    pointsAwarded: {
+        type: Boolean,
+        default: false
+    },
+
     isPaid: {
         type: Boolean,
         default: false

@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken')
 const bookingModel = require('../../DB/models/bookingModel')
 const notificationModel = require('../../DB/models/notificationModel')
 const mongoose = require('mongoose')
+const { settleLoyalty } = require('../services/loyaltyService')
 const matchModel = require('../../DB/models/matchModel')
 const reviewModel = require('../../DB/models/reviewModel')
 const tournamentRequestModel = require('../../DB/models/tournamentRequestModel')
@@ -119,8 +120,21 @@ const suspendUser = asyncHandler(async (req, res) => {
 // @route   GET /api/users/profile
 // @access  Private
 const getUserProfile = asyncHandler(async (req,res)=>{
-    req.params.id = req.user.id
-    getUserById(req,res)
+    const bookingsCount = await settleLoyalty(req.user.id)
+
+    const user = await userModel
+        .findById(req.user.id)
+        .select('-password -refreshToken -fcmTokens -passwordResetCode -passwordResetCodeExpires -passwordResetCodeVerified')
+
+    if (!user) {
+        return res.status(404).json({ status: 'fail', message: 'User not found' })
+    }
+
+    res.status(200).json({
+        status: 'success',
+        message: 'Profile retrieved successfully',
+        data: { ...user.toObject(), bookingsCount }
+    })
 })
 
 // @desc    Update logged user profile
@@ -217,4 +231,4 @@ module.exports = {
     updateUserProfile,
     changeUserPassword,
     deleteUserProfile
-}
+}s
