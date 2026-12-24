@@ -70,6 +70,13 @@ const bookingSchema = new mongoose.Schema({
         default: false
     },
 
+    // النقط اللي اتخصمت من اليوزر في الحجز ده
+    pointsUsed: {
+        type: Number,
+        default: 0,
+        min: 0
+    },
+
     isPaid: {
         type: Boolean,
         default: false

@@ -9,6 +9,9 @@ const NotificationService = require('../services/notificationService')
 const matchModel = require('../../DB/models/matchModel')
 const asyncHandler = require('express-async-handler')
 const promoCodeModel = require('../../DB/models/promoCodeModel')
+const {
+    redeemPoints, addPoints, refundPoints, REDEEM_POINTS, REDEEM_PERCENTAGE
+} = require('../services/loyaltyService')
 // const mongoose = require('mongoose')
 
 const createBooking = asyncHandler(async (req, res) => {
@@ -163,6 +166,34 @@ const createBooking = asyncHandler(async (req, res) => {
     }
 
     // ==========================================
+    // APPLY LOYALTY POINTS
+    // ==========================================
+
+    const usePoints = String(req.body.usePoints) === 'true'
+    let pointsUsed = 0
+
+    if (usePoints) {
+        if (appliedPromoCode) {
+            return res.status(400).json({
+                status: 'fail',
+                message: 'Points cannot be combined with a promo code'
+            })
+        }
+
+        if (!(await redeemPoints(req.user.id))) {
+            return res.status(400).json({
+                status: 'fail',
+                message: 'Not enough points'
+            })
+        }
+
+        pointsUsed = REDEEM_POINTS
+        discountAmount = Number(
+            (originalAmount * (REDEEM_PERCENTAGE / 100)).toFixed(2)
+        )
+    }
+
+    // ==========================================
     // FINAL PRICE
     // ==========================================
 
@@ -177,7 +208,10 @@ const createBooking = asyncHandler(async (req, res) => {
     // CREATE BOOKING
     // ==========================================
 
-    const newBooking = await bookingModel.create({
+    let newBooking
+    try {
+        newBooking = await bookingModel.create({
+        pointsUsed,
         user: req.user.id,
         court,
         bookingDate,
@@ -187,7 +221,12 @@ const createBooking = asyncHandler(async (req, res) => {
         promoCode: appliedPromoCode,
         totalAmount,
         status: 'pending'
-    })
+        })
+    } catch (error) {
+        // الحجز فشل، رجع النقط
+        if (pointsUsed) await addPoints(req.user.id, pointsUsed)
+        throw error
+    }
 
     if (!newBooking) {
         return res.status(400).json({
@@ -405,9 +444,19 @@ const updateBookingStatus = asyncHandler(async (req, res) => {
         })
     }
 
+    // الحجز المرفوض نقطه رجعت لليوزر، فمينفعش يتأكد بنفس الخصم
+    if (booking.status === 'rejected' && status === 'confirmed' && booking.discountAmount > 0 && !booking.promoCode) {
+        return res.status(400).json({
+            status: 'fail',
+            message: 'Rejected booking with points discount cannot be confirmed'
+        })
+    }
+
     booking.status = status
 
     await booking.save()
+
+    if (status === 'rejected') await refundPoints(booking._id)
 
     if (status === 'confirmed') {
         await NotificationService.send({
@@ -476,6 +525,8 @@ const cancelBooking = asyncHandler(async (req, res) => {
     booking.status = 'cancelled'
 
     await booking.save()
+
+    await refundPoints(booking._id)
 
     const match = await matchModel.findOne({
         booking: booking._id

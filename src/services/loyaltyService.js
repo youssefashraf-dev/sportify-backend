@@ -2,6 +2,9 @@ const bookingModel = require('../../DB/models/bookingModel')
 const userModel = require('../../DB/models/userModel')
 
 const POINTS_PER_100_EGP = 20
+const REDEEM_POINTS = 100
+const REDEEM_PERCENTAGE = 10
+
 const TIME_ZONE = 'Africa/Cairo'
 
 const cairoFormat = new Intl.DateTimeFormat('en-CA', {
@@ -63,4 +66,28 @@ const settleLoyalty = async (userId) => {
     return completed.length
 }
 
-module.exports = { settleLoyalty, bookingEnd }
+// يخصم النقط مرة واحدة، ويرجع false لو الرصيد مايكفيش
+const redeemPoints = async (userId) => {
+    const result = await userModel.updateOne(
+        { _id: userId, bonusPoints: { $gte: REDEEM_POINTS } },
+        { $inc: { bonusPoints: -REDEEM_POINTS } }
+    )
+    return result.modifiedCount === 1
+}
+
+const addPoints = (userId, points) =>
+    userModel.updateOne({ _id: userId }, { $inc: { bonusPoints: points } })
+
+// يرجع النقط لو الحجز اتلغى أو اترفض
+const refundPoints = async (bookingId) => {
+    const booking = await bookingModel.findOneAndUpdate(
+        { _id: bookingId, pointsUsed: { $gt: 0 } },
+        { pointsUsed: 0 }
+    )
+    if (booking) await addPoints(booking.user, booking.pointsUsed)
+}
+
+module.exports = {
+    settleLoyalty, bookingEnd, redeemPoints, addPoints, refundPoints,
+    REDEEM_POINTS, REDEEM_PERCENTAGE
+}
