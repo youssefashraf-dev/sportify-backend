@@ -4,6 +4,7 @@ const userModel = require('../../DB/models/userModel')
 const POINTS_PER_100_EGP = 20
 const REDEEM_POINTS = 100
 const REDEEM_PERCENTAGE = 10
+const MAX_DISCOUNT_PERCENTAGE = 50
 
 const TIME_ZONE = 'Africa/Cairo'
 
@@ -66,11 +67,17 @@ const settleLoyalty = async (userId) => {
     return completed.length
 }
 
-// يخصم النقط مرة واحدة، ويرجع false لو الرصيد مايكفيش
-const redeemPoints = async (userId) => {
+// يخصم النقط اللي اليوزر اختارها، ويرجع false لو العدد غلط أو الرصيد مايكفيش
+const redeemPoints = async (userId, points) => {
+    const maxPoints = (MAX_DISCOUNT_PERCENTAGE / REDEEM_PERCENTAGE) * REDEEM_POINTS
+    const valid = Number.isInteger(points) &&
+        points > 0 && points <= maxPoints && points % REDEEM_POINTS === 0
+    if (!valid) return false
+
+    // الشرط بيمنع إن الرصيد يتصرف مرتين
     const result = await userModel.updateOne(
-        { _id: userId, bonusPoints: { $gte: REDEEM_POINTS } },
-        { $inc: { bonusPoints: -REDEEM_POINTS } }
+        { _id: userId, bonusPoints: { $gte: points } },
+        { $inc: { bonusPoints: -points } }
     )
     return result.modifiedCount === 1
 }

@@ -169,10 +169,10 @@ const createBooking = asyncHandler(async (req, res) => {
     // APPLY LOYALTY POINTS
     // ==========================================
 
-    const usePoints = String(req.body.usePoints) === 'true'
+    const pointsToUse = Number(req.body.pointsToUse || 0)
     let pointsUsed = 0
 
-    if (usePoints) {
+    if (pointsToUse !== 0) {
         if (appliedPromoCode) {
             return res.status(400).json({
                 status: 'fail',
@@ -180,16 +180,17 @@ const createBooking = asyncHandler(async (req, res) => {
             })
         }
 
-        if (!(await redeemPoints(req.user.id))) {
+        if (!(await redeemPoints(req.user.id, pointsToUse))) {
             return res.status(400).json({
                 status: 'fail',
-                message: 'Not enough points'
+                message: 'Invalid or not enough points'
             })
         }
 
-        pointsUsed = REDEEM_POINTS
+        pointsUsed = pointsToUse
+        const percentage = (pointsUsed / REDEEM_POINTS) * REDEEM_PERCENTAGE
         discountAmount = Number(
-            (originalAmount * (REDEEM_PERCENTAGE / 100)).toFixed(2)
+            (originalAmount * (percentage / 100)).toFixed(2)
         )
     }
 
