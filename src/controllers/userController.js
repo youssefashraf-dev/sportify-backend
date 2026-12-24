@@ -231,4 +231,4 @@ module.exports = {
     updateUserProfile,
     changeUserPassword,
     deleteUserProfile
-}s
+}
