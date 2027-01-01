@@ -35,10 +35,10 @@ const courtSchema = new mongoose.Schema({
         type: String,
         required: true
     },
-    // location: { 
-    //     type: { type: String, enum: ['Point'], default: 'Point' },
-    //     coordinates: { type: [Number], required: true } // [longitude, latitude]
-    // },
+    location: {
+        type: { type: String, enum: ['Point'], default: 'Point' },
+        coordinates: { type: [Number], default: [0, 0] }
+    },
     size: {
         type: String,
         enum: ['1x1','2x2','5x5','7x7','11x11'],

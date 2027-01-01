@@ -16,6 +16,16 @@ const {
 } = require('../controllers/tournamentRequestController')
 
 const {
+    registerTeam,
+    getTournamentTeams,
+    updateTeamStatus,
+    generateBracket,
+    getBracket,
+    submitMatchResult,
+    getMyTeam
+} = require('../controllers/tournamentBracketController')
+
+const {
     createTournamentValidator,
     updateTournamentValidator,
     tournamentIdValidator,
@@ -84,6 +94,68 @@ router.put(
     updateTournamentRequestStatus
 )
 
+
+// ==================== Tournament Bracket ====================
+
+// User: register team for tournament
+router.post(
+    '/:id/teams',
+    verifyToken,
+    allowedTo('user'),
+    tournamentIdValidator,
+    upload.single('paymentReceipt'),
+    registerTeam
+)
+
+// User: get my team for a tournament
+router.get(
+    '/:id/my-team',
+    verifyToken,
+    allowedTo('user'),
+    tournamentIdValidator,
+    getMyTeam
+)
+
+// Get all teams for a tournament
+router.get(
+    '/:id/teams',
+    verifyToken,
+    tournamentIdValidator,
+    getTournamentTeams
+)
+
+// Admin: approve/reject team
+router.put(
+    '/teams/:teamId/status',
+    verifyToken,
+    allowedTo('admin'),
+    updateTeamStatus
+)
+
+// Admin: generate bracket
+router.post(
+    '/:id/generate-bracket',
+    verifyToken,
+    allowedTo('admin'),
+    tournamentIdValidator,
+    generateBracket
+)
+
+// Get bracket (matches) for a tournament
+router.get(
+    '/:id/bracket',
+    verifyToken,
+    tournamentIdValidator,
+    getBracket
+)
+
+// Admin: submit match result
+router.put(
+    '/matches/:matchId/result',
+    verifyToken,
+    allowedTo('admin'),
+    submitMatchResult
+)
 
 // ==================== Tournament By ID ====================
 

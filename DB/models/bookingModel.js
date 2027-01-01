@@ -60,6 +60,12 @@ const bookingSchema = new mongoose.Schema({
         min: 0
     },
 
+    paymentMethod: {
+        type: String,
+        enum: ['instapay', 'cash'],
+        default: 'instapay'
+    },
+
     paymentReceipt: {
         type: String
     },

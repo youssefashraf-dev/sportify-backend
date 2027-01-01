@@ -47,10 +47,42 @@ matchType: {
         maxlength: [2000, 'Tournament instructions must be less than 2000 characters'],
     },
 
+    maxTeams: {
+        type: Number,
+        default: 8,
+        enum: [4, 8, 16, 32]
+    },
+
+    registrationDeadline: {
+        type: Date,
+        default: null
+    },
+
+    bracketGenerated: {
+        type: Boolean,
+        default: false
+    },
+
+    totalRounds: {
+        type: Number,
+        default: 0
+    },
+
+    currentRound: {
+        type: Number,
+        default: 0
+    },
+
+    champion: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'TournamentTeam',
+        default: null
+    },
+
     status: {
         type: String,
-        enum: ['active', 'inactive'],
-        default: 'active'
+        enum: ['registration', 'active', 'in_progress', 'completed', 'inactive'],
+        default: 'registration'
     }
 
 }, { timestamps: true })

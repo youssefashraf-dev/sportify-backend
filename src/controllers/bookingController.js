@@ -15,7 +15,7 @@ const {
 // const mongoose = require('mongoose')
 
 const createBooking = asyncHandler(async (req, res) => {
-    const { court, bookingDate, promoCode } = req.body
+    const { court, bookingDate, promoCode, paymentMethod } = req.body
     let { timeSlots } = req.body
 
     // Check time slot or more
@@ -221,6 +221,7 @@ const createBooking = asyncHandler(async (req, res) => {
         discountAmount,
         promoCode: appliedPromoCode,
         totalAmount,
+        paymentMethod: paymentMethod || 'instapay',
         status: 'pending'
         })
     } catch (error) {
